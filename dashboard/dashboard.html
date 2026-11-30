@@ -223,7 +223,7 @@ svg, canvas, .js-plotly-plot * { transition: none !important; }
       </div>
       <div class="text-[10px] font-semibold text-gray-400 dark:text-green-200/50 tracking-wider uppercase mt-0.5">Rwanda Analytics</div>
     </div>
-    <a href="/" title="Back to home"
+    <a href="./index.html" title="Back to home"
        class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0
               text-gray-400 dark:text-green-200/40
               hover:bg-green-50 dark:hover:bg-green-400/10
@@ -1924,8 +1924,40 @@ document.addEventListener("DOMContentLoaded", function() {
   animCount("kpi-serious", GKPI.serious, false);
   animCount("kpi-f1",      GKPI.rf_f1,  true);
 
-  // Render charts for default section (overview)
-  setTimeout(renderVisibleCharts, 100);
+  // ── Hash-based deep-linking from landing page Q&A ──────────────
+  // Links like ./dashboard#sec-geo will activate the correct section.
+  // SEC_TO_DIV maps name→divId; build the reverse mapping divId→name.
+  var DIV_TO_SEC = {};
+  Object.keys(SEC_TO_DIV).forEach(function(name) {
+    DIV_TO_SEC[SEC_TO_DIV[name]] = name;
+  });
+
+  function activateFromHash() {
+    var hash = window.location.hash; // e.g. "#sec-geo"
+    if(!hash) return false;
+    var divId = hash.slice(1); // strip "#"
+    var secName = DIV_TO_SEC[divId];
+    if(secName) {
+      // Find the matching nav button and activate it
+      var navBtns = document.querySelectorAll(".nav-item");
+      var matchBtn = null;
+      navBtns.forEach(function(btn) {
+        var onclick = btn.getAttribute("onclick") || "";
+        if(onclick.indexOf("'" + secName + "'") !== -1) matchBtn = btn;
+      });
+      showSection(secName, matchBtn);
+      return true;
+    }
+    return false;
+  }
+
+  // Apply hash on load; fall back to overview
+  if(!activateFromHash()) {
+    setTimeout(renderVisibleCharts, 100);
+  }
+
+  // Also respond to hash changes (browser back/forward)
+  window.addEventListener("hashchange", activateFromHash);
 
   // Resize handler
   window.addEventListener("resize", function() {
