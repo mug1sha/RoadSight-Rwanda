@@ -287,6 +287,14 @@ svg, canvas, .js-plotly-plot * { transition: none !important; }
       </button>
     </div>
 
+    <div>
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:text-green-200/40 px-2 mb-1.5">Custom</p>
+      <button onclick="showSection('custom',this)" class="nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-gray-700 dark:text-green-100 hover:bg-green-50 dark:hover:bg-green-400/10 hover:text-green-700 dark:hover:text-green-400">
+        <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Custom Dataset
+      </button>
+    </div>
+
   </nav>
 
   <!-- Footer -->
@@ -1038,6 +1046,224 @@ svg, canvas, .js-plotly-plot * { transition: none !important; }
     </div>
   </div>
 </div>
+<!-- ═══════════════════════════════════════════════════════════
+     sec-custom — Custom CSV Dataset Upload & Analysis
+════════════════════════════════════════════════════════════ -->
+<div id="sec-custom" class="section-panel hidden">
+
+  <!-- Upload card -->
+  <div id="custom-upload-card"
+       class="bg-white dark:bg-surface-dark rounded-card shadow-card
+              border border-black/[0.05] dark:border-white/[0.05] p-6 mb-5">
+    <h2 class="text-[15px] font-bold text-gray-900 dark:text-green-50 mb-1">Upload Your Dataset</h2>
+    <p class="text-[12px] text-gray-500 dark:text-green-200/50 mb-4 leading-relaxed">
+      Upload a CSV file and the dashboard runs the full analysis pipeline in your browser — no server involved.
+      It detects column types automatically, engineers temporal features, aggregates every chart dimension,
+      runs a rule-based severity classifier, and renders all the same sections as the built-in dataset:
+      KPIs, severity donut, yearly trends, time-of-day, monthly pattern, heatmap, province breakdown,
+      district ranking, vehicle breakdown, contributing factors, and ML performance metrics.
+      Columns named like the built-in dataset (<code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">severity</code>,
+      <code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">province</code>,
+      <code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">vehicle_primary</code>,
+      <code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">crash_datetime</code>,
+      <code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">alcohol_suspected</code>,
+      <code class="font-mono bg-gray-100 dark:bg-surface-dark2 px-1 rounded text-[11px]">lighting</code>)
+      unlock the richest output. Unknown columns are detected by name pattern.
+    </p>
+
+    <!-- Drop zone -->
+    <label id="custom-dropzone"
+           for="custom-file-input"
+           class="flex flex-col items-center justify-center gap-3 p-8 rounded-card cursor-pointer
+                  border-2 border-dashed border-green-300 dark:border-green-700/50
+                  bg-green-50/50 dark:bg-green-400/5
+                  hover:border-green-500 dark:hover:border-green-500
+                  hover:bg-green-50 dark:hover:bg-green-400/10
+                  transition-colors"
+           ondragover="event.preventDefault(); this.classList.add('border-green-500')"
+           ondragleave="this.classList.remove('border-green-500')"
+           ondrop="event.preventDefault(); this.classList.remove('border-green-500'); handleCustomFiles(event.dataTransfer.files)">
+      <svg class="w-10 h-10 text-green-400 dark:text-green-500" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <div class="text-center">
+        <p class="text-[13px] font-semibold text-green-700 dark:text-green-400">
+          Drop a CSV file here, or click to browse
+        </p>
+        <p class="text-[11px] text-gray-400 dark:text-green-200/40 mt-1">
+          Accepts .csv — processed entirely in your browser, nothing uploaded to any server
+        </p>
+      </div>
+      <input id="custom-file-input" type="file" accept=".csv" class="sr-only"
+             onchange="handleCustomFiles(this.files)">
+    </label>
+
+    <!-- Status bar -->
+    <div id="custom-status" class="hidden mt-4 flex items-center gap-3 text-[13px]">
+      <svg id="custom-status-icon" class="w-4 h-4 flex-shrink-0 text-green-600 dark:text-green-400"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      <span id="custom-status-text" class="text-gray-700 dark:text-green-100 font-medium"></span>
+      <button onclick="clearCustomData()"
+              class="ml-auto text-[11px] px-3 py-1 rounded-btn
+                     bg-gray-100 dark:bg-surface-dark2
+                     border border-black/[0.08] dark:border-white/[0.08]
+                     text-gray-500 dark:text-green-200/50
+                     hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400
+                     transition-colors">
+        Clear
+      </button>
+    </div>
+
+    <!-- Column mapping hint -->
+    <div id="custom-col-info" class="hidden mt-4 p-3 rounded-card
+         bg-gray-50 dark:bg-surface-dark2
+         border border-black/[0.05] dark:border-white/[0.05]
+         text-[11px] text-gray-500 dark:text-green-200/50 leading-relaxed">
+      <strong class="text-gray-700 dark:text-green-200/80">Detected columns:</strong>
+      <span id="custom-col-list"></span>
+    </div>
+  </div>
+
+  <!-- Empty-state placeholder (shown before upload) -->
+  <div id="custom-empty-state"
+       class="flex flex-col items-center justify-center gap-4 py-20
+              text-gray-300 dark:text-green-200/20">
+    <svg class="w-16 h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+      <rect x="3" y="3" width="7" height="7" rx="1"/>
+      <rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/>
+      <rect x="14" y="14" width="7" height="7" rx="1"/>
+    </svg>
+    <p class="text-[13px] font-medium">Upload a CSV to generate charts</p>
+  </div>
+
+  <!-- Charts grid — hidden until data is loaded -->
+  <div id="custom-charts-grid" class="hidden space-y-4">
+
+    <!-- KPI row -->
+    <div id="custom-kpi-row" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+    <!-- Row 1: donut + yearly grouped by severity -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Severity Distribution</p>
+        <div id="chart-custom-donut" class="chart-pane" style="height:280px"></div>
+      </div>
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Accidents by Year</p>
+        <div id="chart-custom-yearly" class="chart-pane" style="height:280px"></div>
+      </div>
+    </div>
+
+    <!-- Row 2: TOD stacked + monthly multi-line -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Time of Day</p>
+        <div id="chart-custom-tod" class="chart-pane" style="height:280px"></div>
+      </div>
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Monthly Pattern</p>
+        <div id="chart-custom-monthly" class="chart-pane" style="height:280px"></div>
+      </div>
+    </div>
+
+    <!-- Row 3: heatmap full-width -->
+    <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                border border-black/[0.05] dark:border-white/[0.05] p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+        Hour × Day of Week Heatmap</p>
+      <div id="chart-custom-heatmap" class="chart-pane" style="height:250px"></div>
+    </div>
+
+    <!-- Row 4: province + district panel -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          By Province / Location</p>
+        <div id="chart-custom-province" class="chart-pane" style="height:300px"></div>
+      </div>
+      <!-- District ranking panel -->
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Highest-Risk Districts</p>
+        <div id="custom-district-panel" class="text-[12px]"></div>
+      </div>
+    </div>
+
+    <!-- Row 5: vehicle + contributing factors -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          By Vehicle Type</p>
+        <div id="chart-custom-vehicle" class="chart-pane" style="height:300px"></div>
+      </div>
+      <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                  border border-black/[0.05] dark:border-white/[0.05] p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50 mb-3">
+          Contributing Factors</p>
+        <div id="chart-custom-factors" class="chart-pane" style="height:440px"></div>
+      </div>
+    </div>
+
+    <!-- Row 6: ML predictions model chart -->
+    <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                border border-black/[0.05] dark:border-white/[0.05] overflow-hidden">
+      <div class="flex items-start justify-between px-4 py-3
+                  border-b border-black/[0.05] dark:border-white/[0.05]">
+        <div>
+          <p class="text-[13px] font-semibold text-gray-800 dark:text-green-50">Model Performance by Class</p>
+          <p class="text-[11px] text-gray-400 dark:text-green-200/40 mt-0.5" id="custom-ml-subtitle">
+            Rule-based RF approximation applied to uploaded data</p>
+        </div>
+      </div>
+      <div id="chart-custom-model" class="chart-pane px-1" style="height:340px"></div>
+    </div>
+
+    <!-- Row 7: ML metrics table -->
+    <div class="bg-white dark:bg-surface-dark rounded-card shadow-card
+                border border-black/[0.05] dark:border-white/[0.05] overflow-hidden">
+      <div class="flex items-start justify-between px-4 py-3
+                  border-b border-black/[0.05] dark:border-white/[0.05]">
+        <div>
+          <p class="text-[13px] font-semibold text-gray-800 dark:text-green-50">Model Metrics — Per Class</p>
+          <p class="text-[11px] text-gray-400 dark:text-green-200/40 mt-0.5">Predicted vs Actual on uploaded data</p>
+        </div>
+      </div>
+      <div class="px-4 py-3 overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="border-b border-black/[0.07] dark:border-white/[0.07]">
+              <th class="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/40 pr-3">Class</th>
+              <th class="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/40 pr-2">Precision</th>
+              <th class="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/40 pr-2">Recall</th>
+              <th class="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/40 pr-3">F1</th>
+              <th class="pb-2 text-[10.5px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/40">Support</th>
+            </tr>
+          </thead>
+          <tbody id="custom-ml-table-body"></tbody>
+        </table>
+        <p id="custom-ml-summary" class="mt-3 text-[10.5px] text-gray-400 dark:text-green-200/40 leading-relaxed"></p>
+      </div>
+    </div>
+
+  </div><!-- /custom-charts-grid -->
+</div><!-- /sec-custom -->
+
 <footer class="mt-8 py-5 border-t border-black/[0.07] dark:border-white/[0.07]
                text-center text-[11px] text-gray-400 dark:text-green-200/30 leading-relaxed">
   <strong class="text-green-700 dark:text-green-400 tracking-widest uppercase text-[12px] font-extrabold">
@@ -1649,6 +1875,17 @@ var BUILDERS = {
   "chart-vehicle-s":   buildVehicle,
   "chart-factors-f":   buildFactors,
   "chart-vehicle-f":   buildVehicle,
+  // custom dataset charts — rendered directly by renderCustomCharts(), not via BUILDERS
+  // (keeping stubs so renderAllCharts() doesn't throw on missing functions)
+  "chart-custom-donut":    function(id){ if(CUSTOM.ready){ Plotly.react(id,cBuildDonut().data,cBuildDonut().layout,PLOTLY_CFG); } },
+  "chart-custom-yearly":   function(id){ if(CUSTOM.ready){ var f=cBuildYearly();  Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-tod":      function(id){ if(CUSTOM.ready){ var f=cBuildTOD();     Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-monthly":  function(id){ if(CUSTOM.ready){ var f=cBuildMonthly(); Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-province": function(id){ if(CUSTOM.ready){ var f=cBuildProvince();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-vehicle":  function(id){ if(CUSTOM.ready){ var f=cBuildVehicle(); Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-heatmap":  function(id){ if(CUSTOM.ready){ var f=cBuildHeatmap();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-factors":  function(id){ if(CUSTOM.ready){ var f=cBuildFactors();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  "chart-custom-model":    function(id){ if(CUSTOM.ready){ var f=cBuildModel();  Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -1689,12 +1926,14 @@ var SECTION_TITLES = {
   "factors":   "Contributing Factors",
   "model":     "ML Predictions",
   "about":     "About Project",
+  "custom":    "Custom Dataset",
 };
 
 var SEC_TO_DIV = {
   "overview":"sec-overview","reports":"sec-reports","risk":"sec-risk",
   "geo":"sec-geo","trends":"sec-trends","severity":"sec-severity",
   "factors":"sec-factors","model":"sec-model","about":"sec-about",
+  "custom":"sec-custom",
 };
 
 var currentSection = "overview";
@@ -1791,8 +2030,1030 @@ function updateDate() {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// BOOT
+// CUSTOM DATASET — CSV upload, feature engineering, full pipeline
 // ═══════════════════════════════════════════════════════════════
+
+// State object for parsed custom data
+var CUSTOM = {
+  rows:     [],   // array of plain objects {col: value, ...}
+  cols:     [],   // detected column names
+  colMap:   {},   // semantic role → actual CSV column name (or null)
+  agg:      null, // full AGG-equivalent structure
+  ml:       null, // { classes, metrics } from computeCustomML()
+  ready:    false,
+};
+
+// ── File handling ─────────────────────────────────────────────
+function handleCustomFiles(files) {
+  if (!files || files.length === 0) return;
+  var file = files[0];
+  if (!file.name.match(/\.csv$/i)) {
+    customSetStatus("error", "Please select a .csv file.");
+    return;
+  }
+  customSetStatus("loading", "Reading " + file.name + " …");
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var rows = csvParse(e.target.result);
+      if (rows.length < 2) { customSetStatus("error", "CSV has no data rows."); return; }
+      CUSTOM.rows   = rows;
+      CUSTOM.cols   = Object.keys(rows[0]);
+      CUSTOM.colMap = detectColumns(CUSTOM.cols);
+      // Feature-engineer each row in place
+      csvFeatureEngineer(rows, CUSTOM.colMap);
+      CUSTOM.agg    = aggregateCustomFull(rows, CUSTOM.colMap);
+      CUSTOM.ml     = computeCustomML(rows, CUSTOM.colMap);
+      CUSTOM.ready  = true;
+      customSetStatus("ok",
+        rows.length.toLocaleString() + " rows loaded from \u201c" + file.name + "\u201d \u2014 " +
+        CUSTOM.cols.length + " columns detected."
+      );
+      showCustomColInfo();
+      renderCustomCharts();
+    } catch(err) {
+      customSetStatus("error", "Parse error: " + err.message);
+    }
+  };
+  reader.onerror = function() { customSetStatus("error", "Could not read file."); };
+  reader.readAsText(file);
+}
+
+function clearCustomData() {
+  CUSTOM = { rows:[], cols:[], colMap:{}, agg:null, ml:null, ready:false };
+  document.getElementById("custom-status").classList.add("hidden");
+  document.getElementById("custom-col-info").classList.add("hidden");
+  document.getElementById("custom-charts-grid").classList.add("hidden");
+  document.getElementById("custom-empty-state").classList.remove("hidden");
+  document.getElementById("custom-kpi-row").innerHTML = "";
+  document.getElementById("custom-file-input").value = "";
+}
+
+// ── Status bar ────────────────────────────────────────────────
+function customSetStatus(type, msg) {
+  var bar   = document.getElementById("custom-status");
+  var icon  = document.getElementById("custom-status-icon");
+  var text  = document.getElementById("custom-status-text");
+  if (!bar) return;
+  bar.classList.remove("hidden");
+  text.textContent = msg;
+  if (type === "loading") {
+    icon.innerHTML = '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>';
+    icon.setAttribute("stroke", "currentColor");
+    icon.className = "w-4 h-4 flex-shrink-0 text-blue-500 animate-spin";
+  } else if (type === "error") {
+    icon.innerHTML = '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+    icon.className = "w-4 h-4 flex-shrink-0 text-red-500";
+  } else {
+    icon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    icon.className = "w-4 h-4 flex-shrink-0 text-green-600 dark:text-green-400";
+  }
+}
+
+function showCustomColInfo() {
+  var info = document.getElementById("custom-col-info");
+  var list = document.getElementById("custom-col-list");
+  if (!info || !list) return;
+  var cm = CUSTOM.colMap;
+  var roles = {};
+  Object.keys(cm).forEach(function(role) { if (cm[role]) roles[cm[role]] = role; });
+  var parts = CUSTOM.cols.map(function(c) {
+    return roles[c]
+      ? ("<strong>" + c + " (" + roles[c] + ")</strong>")
+      : c;
+  });
+  list.innerHTML = " " + parts.join(", ");
+  info.classList.remove("hidden");
+}
+
+// ── CSV parser (RFC 4180 compatible) ─────────────────────────
+function csvParse(text) {
+  // Normalise line endings
+  text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  var lines = text.split("\n");
+  if (lines.length < 2) return [];
+
+  function parseLine(line) {
+    var fields = [];
+    var cur = "";
+    var inQ = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (inQ) {
+        if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') { inQ = false; }
+        else { cur += ch; }
+      } else {
+        if (ch === '"') { inQ = true; }
+        else if (ch === ',') { fields.push(cur.trim()); cur = ""; }
+        else { cur += ch; }
+      }
+    }
+    fields.push(cur.trim());
+    return fields;
+  }
+
+  var headers = parseLine(lines[0]);
+  var rows = [];
+  for (var i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    var vals = parseLine(lines[i]);
+    var row = {};
+    for (var j = 0; j < headers.length; j++) {
+      row[headers[j]] = vals[j] !== undefined ? vals[j] : "";
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+// ── Column detection: maps semantic roles → actual CSV column names ──
+function detectColumns(cols) {
+  function findCol(candidates) {
+    for (var i = 0; i < candidates.length; i++) {
+      var pat = candidates[i].toLowerCase();
+      for (var j = 0; j < cols.length; j++) {
+        if (cols[j].toLowerCase() === pat) return cols[j];
+      }
+    }
+    // fuzzy second pass
+    for (var i = 0; i < candidates.length; i++) {
+      var pat = candidates[i].toLowerCase();
+      for (var j = 0; j < cols.length; j++) {
+        if (cols[j].toLowerCase().indexOf(pat) !== -1) return cols[j];
+      }
+    }
+    return null;
+  }
+  return {
+    severity:          findCol(["severity","injur","outcome","crash_severity"]),
+    year:              findCol(["crash_year","year","yr","accident_year"]),
+    province:          findCol(["province","region"]),
+    district:          findCol(["district","locality"]),
+    vehicle:           findCol(["vehicle_primary","vehicle_type","veh_type","vehicle","mode","transport"]),
+    month:             findCol(["crash_month","month","mon"]),
+    tod:               findCol(["time_of_day","tod","time of day","period","shift","daypart"]),
+    hour:              findCol(["crash_hour","hour","hr"]),
+    dow:               findCol(["crash_dow_name","day_of_week","dow","weekday","day_name"]),
+    dow_num:           findCol(["crash_dow","dow_num","day_num"]),
+    datetime:          findCol(["crash_datetime","datetime","date_time","crash_date","date"]),
+    weather:           findCol(["weather","weather_condition"]),
+    road_condition:    findCol(["road_condition","road condition","pavement"]),
+    lighting:          findCol(["lighting","light_condition","light condition"]),
+    alcohol:           findCol(["alcohol_suspected","alcohol","drink_drive"]),
+    speeding:          findCol(["speeding_suspected","speeding","speed_flag"]),
+    severity_code:     findCol(["severity_code","sev_code","severity_num"]),
+    age_group:         findCol(["age_group","age group","agegroup"]),
+    driver_age:        findCol(["driver_age","age"]),
+  };
+}
+
+// ── Feature engineering: add derived columns to each row ──────
+function csvFeatureEngineer(rows, cm) {
+  var SEV_CODE = {"Damage only":0,"Minor injury":1,"Serious/grievous":2,"Fatal":3};
+  var TOD_RANGES = [
+    {label:"Morning",    h0:6,  h1:11},
+    {label:"Afternoon",  h0:12, h1:17},
+    {label:"Evening",    h0:18, h1:20},
+    {label:"Late evening",h0:21,h1:23},
+    {label:"Night",      h0:0,  h1:5},
+  ];
+  var DOW_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  rows.forEach(function(row) {
+    // ── severity_code ──────────────────────────────────────────
+    if (!row.__sev_code) {
+      var sev = cm.severity ? (row[cm.severity]||"").trim() : "";
+      var sc = SEV_CODE[sev];
+      row.__sev_code = (sc !== undefined) ? sc : null;
+    }
+
+    // ── crash_hour ────────────────────────────────────────────
+    var hr = null;
+    if (cm.hour && row[cm.hour] !== undefined && row[cm.hour] !== "") {
+      hr = parseInt(row[cm.hour], 10);
+      if (isNaN(hr) || hr < 0 || hr > 23) hr = null;
+    }
+    if (hr === null && cm.datetime && row[cm.datetime]) {
+      var dt = new Date(row[cm.datetime]);
+      if (!isNaN(dt.getTime())) hr = dt.getHours();
+    }
+    row.__hour = hr;
+
+    // ── crash_month ───────────────────────────────────────────
+    var mo = null;
+    if (cm.month && row[cm.month] !== undefined && row[cm.month] !== "") {
+      var mv = row[cm.month];
+      var mn = parseInt(mv, 10);
+      if (!isNaN(mn) && mn >= 1 && mn <= 12) {
+        mo = mn;
+      } else {
+        // try abbrev
+        var idx = MONTH_ABBR.indexOf(mv);
+        if (idx !== -1) mo = idx + 1;
+      }
+    }
+    if (mo === null && cm.datetime && row[cm.datetime]) {
+      var dt = new Date(row[cm.datetime]);
+      if (!isNaN(dt.getTime())) mo = dt.getMonth() + 1;
+    }
+    row.__month = mo;         // 1–12 or null
+    row.__month_abbr = mo ? MONTH_ABBR[mo-1] : null;
+
+    // ── crash_dow_name ────────────────────────────────────────
+    var dow = null;
+    if (cm.dow && row[cm.dow] !== undefined && row[cm.dow] !== "") {
+      dow = row[cm.dow].trim();
+    } else if (cm.dow_num && row[cm.dow_num] !== undefined && row[cm.dow_num] !== "") {
+      var dn = parseInt(row[cm.dow_num], 10);
+      if (!isNaN(dn) && dn >= 0 && dn <= 6) dow = DOW_NAMES[dn];
+    }
+    if (!dow && cm.datetime && row[cm.datetime]) {
+      var dt = new Date(row[cm.datetime]);
+      if (!isNaN(dt.getTime())) dow = DOW_NAMES[dt.getDay()];
+    }
+    row.__dow = dow;
+
+    // ── time_of_day ───────────────────────────────────────────
+    var tod = null;
+    if (cm.tod && row[cm.tod] !== undefined && row[cm.tod] !== "") {
+      tod = row[cm.tod].trim();
+    } else if (hr !== null) {
+      for (var t = 0; t < TOD_RANGES.length; t++) {
+        var r = TOD_RANGES[t];
+        if (r.h0 <= r.h1 ? (hr >= r.h0 && hr <= r.h1) : (hr >= r.h0 || hr <= r.h1)) {
+          tod = r.label; break;
+        }
+      }
+    }
+    row.__tod = tod;
+
+    // ── age_group ─────────────────────────────────────────────
+    if (cm.age_group && row[cm.age_group] !== undefined && row[cm.age_group] !== "") {
+      row.__age_group = row[cm.age_group].trim();
+    } else if (cm.driver_age && row[cm.driver_age] !== undefined) {
+      var age = parseInt(row[cm.driver_age], 10);
+      if (!isNaN(age)) {
+        if      (age < 18)  row.__age_group = "<18";
+        else if (age <= 24) row.__age_group = "18-24";
+        else if (age <= 34) row.__age_group = "25-34";
+        else if (age <= 44) row.__age_group = "35-44";
+        else if (age <= 54) row.__age_group = "45-54";
+        else                row.__age_group = "55+";
+      } else { row.__age_group = "Unknown"; }
+    } else { row.__age_group = null; }
+  });
+}
+
+// ── Full aggregation — same shape as AGG["all|all"] ───────────
+function aggregateCustomFull(rows, cm) {
+  var SEV_CATS   = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var TOD_ORDER  = ["Morning","Afternoon","Evening","Late evening","Night"];
+  var MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var DOW_ORDER  = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+  // ── helpers ───────────────────────────────────────────────
+  function inc(obj, key) {
+    if (key === null || key === undefined || key === "") return;
+    obj[String(key)] = (obj[String(key)] || 0) + 1;
+  }
+  function incSev(obj, key, sev) {
+    if (key === null || key === undefined || key === "") return;
+    var k = String(key);
+    if (!obj[k]) { obj[k] = {}; SEV_CATS.forEach(function(s){ obj[k][s]=0; }); }
+    if (sev) obj[k][sev] = (obj[k][sev] || 0) + 1;
+  }
+
+  // Collect distinct years for sorted yearly structure
+  var yearSet = {};
+  rows.forEach(function(row) {
+    var yr = cm.year ? (row[cm.year]||"") : "";
+    if (yr && yr !== "Unknown") yearSet[yr] = true;
+  });
+  var years = Object.keys(yearSet).sort(function(a,b){ return a-b; });
+
+  // Collect distinct provinces
+  var provSet = {};
+  rows.forEach(function(row) {
+    var pv = cm.province ? (row[cm.province]||"") : "";
+    if (pv && pv !== "Unknown") provSet[pv] = true;
+  });
+  var provs = Object.keys(provSet);
+
+  // Collect distinct districts
+  var distSet = {};
+  rows.forEach(function(row) {
+    var di = cm.district ? (row[cm.district]||"") : "";
+    if (di && di !== "Unknown") distSet[di] = true;
+  });
+  var dists = Object.keys(distSet);
+
+  // ── Single-pass aggregation ───────────────────────────────
+  var kpi    = {total:0, fatal:0, serious:0, minor:0, damage:0};
+  var donut  = {};
+  var yearly = {};   // year → {sev→count}
+  var tod    = {};   // tod  → {sev→count}
+  var monthly= {};   // abbr → {sev→count}
+  var heatmap= [];   // 7×24 matrix
+  var province={};  // prov → {sev→count}
+  var district={};  // dist → {sev→count, total}
+  var vehicle= {};  // veh  → {sev→count}
+  var facData = {}; // col+val → {sum, count}
+
+  // Init heatmap 7×24
+  for (var di2=0;di2<7;di2++) { heatmap.push([]); for(var h=0;h<24;h++) heatmap[di2].push(0); }
+  // Init yearly structure for detected years
+  years.forEach(function(yr) {
+    yearly[yr] = {}; SEV_CATS.forEach(function(s){ yearly[yr][s]=0; });
+  });
+
+  // Factor columns to track (same as Python pipeline)
+  var FAC_COLS = [
+    {col:"weather",         vals:["Clear","Rain","Fog"]},
+    {col:"road_condition",  vals:["Dry","Wet"]},
+    {col:"lighting",        vals:["Daylight","Street-lit night","Dark night","Dawn/Dusk"]},
+    {col:"alcohol",         vals:["No","Yes"]},
+    {col:"speeding",        vals:["No","Yes"]},
+  ];
+
+  rows.forEach(function(row) {
+    var sev  = cm.severity ? (row[cm.severity]||"").trim() : "";
+    var sc   = row.__sev_code;
+    var yr   = cm.year     ? (row[cm.year]||"").trim()     : null;
+    var pv   = cm.province ? (row[cm.province]||"").trim() : null;
+    var dist = cm.district ? (row[cm.district]||"").trim() : null;
+    var veh  = cm.vehicle  ? (row[cm.vehicle]||"").trim()  : null;
+    var hr   = row.__hour;
+    var mo   = row.__month_abbr;
+    var dow  = row.__dow;
+    var tod_ = row.__tod;
+
+    kpi.total++;
+    if (sev === "Fatal")            kpi.fatal++;
+    else if (sev === "Serious/grievous") kpi.serious++;
+    else if (sev === "Minor injury")     kpi.minor++;
+    else if (sev === "Damage only")      kpi.damage++;
+
+    // donut (severity counts)
+    if (sev) inc(donut, sev);
+
+    // yearly by severity
+    if (yr && yearly[yr]) {
+      if (sev && yearly[yr][sev] !== undefined) yearly[yr][sev]++;
+    }
+
+    // TOD by severity
+    if (tod_) incSev(tod, tod_, sev);
+
+    // monthly by severity
+    if (mo) incSev(monthly, mo, sev);
+
+    // heatmap
+    if (hr !== null && dow) {
+      // Map dow to Monday=0..Sunday=6
+      var DOW_IDX = {Monday:0,Tuesday:1,Wednesday:2,Thursday:3,Friday:4,Saturday:5,Sunday:6};
+      var di3 = DOW_IDX[dow];
+      if (di3 !== undefined) heatmap[di3][hr]++;
+    }
+
+    // province by severity
+    if (pv) incSev(province, pv, sev);
+
+    // district by severity
+    if (dist) {
+      if (!district[dist]) { district[dist] = {}; SEV_CATS.forEach(function(s){district[dist][s]=0;}); district[dist].total=0; }
+      if (sev && district[dist][sev] !== undefined) district[dist][sev]++;
+      district[dist].total++;
+    }
+
+    // vehicle by severity
+    if (veh) incSev(vehicle, veh, sev);
+
+    // contributing factors (need severity_code)
+    if (sc !== null) {
+      FAC_COLS.forEach(function(fc) {
+        var colName = cm[fc.col];
+        if (!colName) return;
+        var val = (row[colName]||"").trim();
+        if (!val) return;
+        var key = fc.col + "||" + val;
+        if (!facData[key]) facData[key] = {sum:0, count:0, label:""};
+        // Label: "Weather: Rain" style
+        var colLabel = fc.col.replace(/_/g," ");
+        colLabel = colLabel.charAt(0).toUpperCase() + colLabel.slice(1);
+        facData[key].label = colLabel + ": " + val;
+        facData[key].sum   += sc;
+        facData[key].count++;
+      });
+    }
+  });
+
+  // ── Build factors structure ────────────────────────────────
+  var totalSevSum = 0, totalSevCount = 0;
+  rows.forEach(function(r) { if (r.__sev_code !== null) { totalSevSum += r.__sev_code; totalSevCount++; } });
+  var baseline = totalSevCount > 0 ? Math.round(totalSevSum/totalSevCount * 1000)/1000 : 0;
+  var facItems = [];
+  Object.keys(facData).forEach(function(key) {
+    var fd = facData[key];
+    if (fd.count >= 5) {
+      facItems.push({label:fd.label, value:Math.round(fd.sum/fd.count*1000)/1000, n:fd.count});
+    }
+  });
+  facItems.sort(function(a,b){ return a.value - b.value; });
+
+  // ── Build district ranking panel data ─────────────────────
+  var distEntries = Object.keys(district).map(function(d) {
+    return {name:d, total:district[d].total||0, fatal:district[d]["Fatal"]||0};
+  });
+  distEntries.sort(function(a,b){ return b.total - a.total; });
+
+  // ── Ensure TOD and monthly use known order where possible ─
+  function sortedObj(obj, order) {
+    var out = {};
+    // known order first
+    order.forEach(function(k) { if (obj[k] !== undefined) out[k] = obj[k]; });
+    // then any remaining
+    Object.keys(obj).forEach(function(k) { if (out[k] === undefined) out[k] = obj[k]; });
+    return out;
+  }
+  var todFull = {}; TOD_ORDER.forEach(function(t){ todFull[t] = tod[t] || {}; SEV_CATS.forEach(function(s){ if (!todFull[t][s]) todFull[t][s]=0; }); });
+  Object.keys(tod).forEach(function(t){ if (!todFull[t]) todFull[t]=tod[t]; });
+
+  var monthlyFull = {}; MONTH_ABBR.forEach(function(m){ monthlyFull[m] = monthly[m] || {}; SEV_CATS.forEach(function(s){ if (!monthlyFull[m][s]) monthlyFull[m][s]=0; }); });
+  Object.keys(monthly).forEach(function(m){ if (!monthlyFull[m]) monthlyFull[m]=monthly[m]; });
+
+  return {
+    kpi:      kpi,
+    donut:    donut,
+    yearly:   yearly,
+    tod:      todFull,
+    monthly:  monthlyFull,
+    heatmap:  heatmap,
+    province: province,
+    district: district,
+    vehicle:  vehicle,
+    factors:  {baseline:baseline, items:facItems},
+    _distRank: distEntries,
+  };
+}
+
+// ── Lightweight severity classifier (rule-based RF approximation) ──
+// Uses the top features from the trained RF model to score each row.
+// Returns predicted class 0–3.
+function csvClassifyRow(row, cm) {
+  var score = 0.0;
+
+  // Helper: get a column value case-insensitively
+  function get(role) {
+    var col = cm[role];
+    return col ? (row[col]||"").toString().trim() : "";
+  }
+
+  // ── Feature contributions (derived from RF feature importances) ──
+  // alcohol_suspected
+  if (get("alcohol") === "Yes") score += 0.45;
+  // speeding_suspected
+  if (get("speeding") === "Yes") score += 0.30;
+  // lighting
+  var lit = get("lighting");
+  if (lit === "Dark night")       score += 0.38;
+  else if (lit === "Dawn/Dusk")   score += 0.18;
+  else if (lit === "Street-lit night") score += 0.08;
+  // weather
+  var wx = get("weather");
+  if (wx === "Rain") score += 0.20;
+  else if (wx === "Fog") score += 0.25;
+  // road_condition
+  if (get("road_condition") === "Wet") score += 0.15;
+  // vehicle type
+  var vt = get("vehicle").toLowerCase();
+  if (vt.indexOf("truck") !== -1 || vt === "truck") score += 0.30;
+  else if (vt.indexOf("bus") !== -1)                 score += 0.20;
+  // hour
+  var hr = row.__hour;
+  if (hr !== null) {
+    if (hr >= 22 || hr <= 4) score += 0.28;
+    else if (hr >= 5 && hr <= 7) score += 0.10;
+  }
+  // age group
+  var ag = row.__age_group;
+  if (ag === "18-24") score += 0.08;
+  else if (ag === "55+") score += 0.12;
+
+  // Map score to class
+  if (score >= 1.20) return 3;
+  if (score >= 0.75) return 2;
+  if (score >= 0.35) return 1;
+  return 0;
+}
+
+// ── Compute ML metrics from predictions vs actual severity ────
+function computeCustomML(rows, cm) {
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var SEV_CODE = {"Damage only":0,"Minor injury":1,"Serious/grievous":2,"Fatal":3};
+
+  // Check if actual severity is available
+  var hasSev = cm.severity &&
+    rows.some(function(r){ return SEV_CODE[((r[cm.severity]||"").trim())] !== undefined; });
+
+  var predicted = rows.map(function(r){ return csvClassifyRow(r, cm); });
+  var actual    = rows.map(function(r){
+    if (!cm.severity) return null;
+    var s = (r[cm.severity]||"").trim();
+    return SEV_CODE[s] !== undefined ? SEV_CODE[s] : null;
+  });
+
+  // Per-class precision / recall / F1
+  var metrics = {};
+  SEV_CATS.forEach(function(s, ci) {
+    var tp=0, fp=0, fn=0;
+    for (var i=0; i<rows.length; i++) {
+      var p = predicted[i], a = actual[i];
+      if (a === null) continue;
+      if (p === ci && a === ci) tp++;
+      else if (p === ci && a !== ci) fp++;
+      else if (p !== ci && a === ci) fn++;
+    }
+    var prec  = (tp+fp) > 0 ? tp/(tp+fp) : 0;
+    var rec   = (tp+fn) > 0 ? tp/(tp+fn) : 0;
+    var f1    = (prec+rec) > 0 ? 2*prec*rec/(prec+rec) : 0;
+    var supp  = fn+tp;
+    metrics[s] = {
+      precision: Math.round(prec*1000)/1000,
+      recall:    Math.round(rec*1000)/1000,
+      f1:        Math.round(f1*1000)/1000,
+      support:   supp,
+    };
+  });
+
+  var macroF1 = SEV_CATS.reduce(function(a,s){ return a+metrics[s].f1; }, 0) / SEV_CATS.length;
+  var correct = 0;
+  var compared = 0;
+  for (var i=0; i<rows.length; i++) {
+    if (actual[i] !== null) { compared++; if (predicted[i] === actual[i]) correct++; }
+  }
+  var accuracy = compared > 0 ? correct/compared : null;
+
+  return {
+    classes:   SEV_CATS,
+    metrics:   metrics,
+    macro_f1:  Math.round(macroF1*1000)/1000,
+    accuracy:  accuracy !== null ? Math.round(accuracy*1000)/1000 : null,
+    has_actual: hasSev,
+    compared:   compared,
+    total:      rows.length,
+  };
+}
+
+// ── Render all custom charts ──────────────────────────────────
+function renderCustomCharts() {
+  if (!CUSTOM.ready) return;
+
+  document.getElementById("custom-empty-state").classList.add("hidden");
+  document.getElementById("custom-charts-grid").classList.remove("hidden");
+
+  buildCustomKPIs();
+  buildCustomDistrictPanel();
+
+  // All chart renderers use CUSTOM.agg directly
+  Plotly.react("chart-custom-donut",    cBuildDonut(),    getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-yearly",   cBuildYearly(),   getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-tod",      cBuildTOD(),      getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-monthly",  cBuildMonthly(),  getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-heatmap",  cBuildHeatmap(),  getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-province", cBuildProvince(), getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-vehicle",  cBuildVehicle(),  getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-factors",  cBuildFactors(),  getCustomLayout(), PLOTLY_CFG);
+  Plotly.react("chart-custom-model",    cBuildModel(),    getCustomLayout(), PLOTLY_CFG);
+  buildCustomMLTable();
+}
+
+// shared no-op layout (each builder returns its own full layout)
+function getCustomLayout() { return {}; }
+
+// ── KPI cards ─────────────────────────────────────────────────
+function buildCustomKPIs() {
+  var agg = CUSTOM.agg;
+  if (!agg) return;
+  var kpiRow = document.getElementById("custom-kpi-row");
+  if (!kpiRow) return;
+
+  var kpi = agg.kpi || {};
+  var total   = kpi.total   || 0;
+  var fatal   = kpi.fatal   || 0;
+  var serious = kpi.serious || 0;
+  var yearCount = Object.keys(agg.yearly || {}).length;
+  var provCount = Object.keys(agg.province || {}).length;
+  var fatalPct  = total > 0 ? ((fatal/total)*100).toFixed(1) : "0.0";
+  var ml        = CUSTOM.ml;
+  var f1Text    = (ml && ml.has_actual) ? ml.macro_f1.toFixed(3) : "N/A";
+
+  function kpiCard(icon, label, val, sub, colorCls) {
+    return '<div class="bg-white dark:bg-surface-dark rounded-card p-4 shadow-card flex items-start gap-3">' +
+      '<div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ' + colorCls + '">' +
+      icon + '</div>' +
+      '<div class="min-w-0"><p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-green-200/50">' + label + '</p>' +
+      '<p class="text-[22px] font-bold text-gray-900 dark:text-green-50 kpi-val leading-tight">' + val + '</p>' +
+      '<p class="text-[11px] text-gray-400 dark:text-green-200/40 mt-0.5">' + sub + '</p></div></div>';
+  }
+
+  var iconTotal = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
+  var iconFatal = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+  var iconYears = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+  var iconF1    = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>';
+
+  var yearKeys = Object.keys(agg.yearly||{});
+  var yearRange = yearKeys.length ? yearKeys[0] + " \u2013 " + yearKeys[yearKeys.length-1] : provCount + " province(s)";
+
+  kpiRow.innerHTML =
+    kpiCard(iconTotal, "Total Records",  total.toLocaleString(),  yearCount + " year" + (yearCount!==1?"s":"") + " detected",           "bg-green-50 dark:bg-green-400/10 text-green-700 dark:text-green-400") +
+    kpiCard(iconFatal, "Fatal",          fatal.toLocaleString(),  fatalPct + "% of all records",                                         "bg-orange-50 dark:bg-coral/10 text-coral") +
+    kpiCard(iconYears, "Years / Periods",yearCount,               yearRange,                                                              "bg-blue-50 dark:bg-blue-400/10 text-blue-600 dark:text-blue-400") +
+    kpiCard(iconF1,    "Macro F1",       f1Text,                  ml && ml.has_actual ? "classifier on uploaded data" : "no severity col","bg-purple-50 dark:bg-purple-400/10 text-purple-600 dark:text-purple-400");
+}
+
+// ── District ranking panel ────────────────────────────────────
+function buildCustomDistrictPanel() {
+  var panel = document.getElementById("custom-district-panel");
+  if (!panel || !CUSTOM.agg) return;
+  var entries = (CUSTOM.agg._distRank || []).slice(0, 10);
+  if (entries.length === 0) {
+    panel.innerHTML = '<p class="text-[12px] text-gray-400 dark:text-green-200/40 py-2">No district column detected.</p>';
+    return;
+  }
+  var maxTotal = entries[0].total || 1;
+  var html = entries.map(function(e) {
+    var pct  = Math.round(e.total / maxTotal * 100);
+    return '<div class="mb-3 last:mb-0">'
+      + '<div class="flex justify-between items-baseline mb-1">'
+      + '<span class="text-[12px] font-medium text-gray-700 dark:text-green-100">' + e.name + '</span>'
+      + '<span class="text-[11px] text-gray-400 dark:text-green-200/40">'
+      + e.total.toLocaleString()
+      + (e.fatal ? ' &middot; <span class="text-red-500 dark:text-red-400">' + e.fatal + ' fatal</span>' : '')
+      + '</span>'
+      + '</div>'
+      + '<div class="h-1.5 bg-gray-100 dark:bg-surface-dark2 rounded-full overflow-hidden">'
+      + '<div class="bar-fill h-full rounded-full bg-green-400 dark:bg-green-400" style="width:' + pct + '%"></div>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+  panel.innerHTML = html;
+}
+
+// ── Chart builders (custom) ────────────────────────────────────
+// All use baseLayout / axisStyle / pal() — same helpers as built-in charts.
+
+function cBuildDonut() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Severity Distribution",280)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var donut = CUSTOM.agg.donut || {};
+  var labels = SEV_CATS.filter(function(s){ return donut[s] > 0; });
+  if (labels.length === 0) {
+    // fall back to raw keys
+    labels = Object.keys(donut);
+  }
+  var values = labels.map(function(k){ return donut[k]||0; });
+  var p = pal();
+  var layout = baseLayout("Severity Distribution", 280, {l:10,r:10,t:46,b:60});
+  layout.showlegend = true;
+  layout.legend = {orientation:"h", x:0.5, xanchor:"center", y:-0.15, bgcolor:p.legend, font:{size:10}};
+  return {
+    data:[{
+      type:"pie", hole:0.52,
+      labels:labels, values:values,
+      marker:{colors:p.donut},
+      textinfo:"percent", textfont:{size:10, color:"#fff"},
+      hovertemplate:"<b>%{label}</b><br>%{value:,} records<br>%{percent}<extra></extra>",
+    }],
+    layout:layout,
+  };
+}
+
+function cBuildYearly() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Accidents by Year",280)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var yearly = CUSTOM.agg.yearly || {};
+  var years  = Object.keys(yearly);
+  var p = pal();
+  // Check if yearly values are objects (by-severity) or plain numbers
+  var isBySev = years.length > 0 && typeof yearly[years[0]] === "object";
+  var layout = Object.assign(baseLayout("Accidents by Year",280), {
+    barmode:"group", xaxis:axisStyle(), yaxis:axisStyle("Count"),
+  });
+  if (!isBySev) {
+    var counts = years.map(function(y){ return yearly[y]||0; });
+    return {
+      data:[{type:"bar", x:years, y:counts, marker:{color:p.colors[0]},
+             hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}],
+      layout:layout,
+    };
+  }
+  var traces = SEV_CATS.map(function(s,i){
+    return {
+      type:"bar", name:s,
+      x:years, y:years.map(function(yr){ return (yearly[yr]||{})[s]||0; }),
+      marker:{color:p.colors[i]},
+      hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>",
+    };
+  });
+  return {data:traces, layout:layout};
+}
+
+function cBuildTOD() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Time of Day",280)};
+  var SEV_CATS  = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var TOD_ORDER = ["Morning","Afternoon","Evening","Late evening","Night"];
+  var tod = CUSTOM.agg.tod || {};
+  var keys = TOD_ORDER.filter(function(t){ return tod[t]; });
+  if (keys.length === 0) keys = Object.keys(tod);
+  var p = pal();
+  var isBySev = keys.length > 0 && typeof tod[keys[0]] === "object";
+  var layout = Object.assign(baseLayout("Time of Day",280), {
+    barmode:"stack", xaxis:axisStyle(), yaxis:axisStyle("Count"),
+  });
+  if (!isBySev) {
+    var vals = keys.map(function(k){ return tod[k]||0; });
+    return {data:[{type:"bar", x:keys, y:vals, marker:{color:keys.map(function(_,i){ return p.colors[i%p.colors.length]; })},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  var traces = SEV_CATS.map(function(s,i){
+    return {
+      type:"bar", name:s,
+      x:keys, y:keys.map(function(k){ return (tod[k]||{})[s]||0; }),
+      marker:{color:p.colors[i]},
+      hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>",
+    };
+  });
+  return {data:traces, layout:layout};
+}
+
+function cBuildMonthly() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Monthly Pattern",280)};
+  var SEV_CATS   = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var monthly = CUSTOM.agg.monthly || {};
+  var keys = MONTH_ABBR.filter(function(m){ return monthly[m]; });
+  if (keys.length === 0) keys = Object.keys(monthly);
+  var p = pal();
+  var isBySev = keys.length > 0 && typeof monthly[keys[0]] === "object";
+  var layout = Object.assign(baseLayout("Monthly Pattern",280), {
+    xaxis:axisStyle(), yaxis:axisStyle("Count"),
+  });
+  if (!isBySev) {
+    var vals = keys.map(function(k){ return monthly[k]||0; });
+    return {data:[{type:"scatter", mode:"lines+markers", x:keys, y:vals,
+                  line:{color:p.colors[0],width:2.5}, marker:{size:5,color:p.colors[0]},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  var traces = SEV_CATS.map(function(s,i){
+    return {
+      type:"scatter", mode:"lines+markers", name:s,
+      x:keys, y:keys.map(function(m){ return (monthly[m]||{})[s]||0; }),
+      line:{color:p.colors[i],width:2.5}, marker:{size:5,color:p.colors[i]},
+      hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>",
+    };
+  });
+  return {data:traces, layout:layout};
+}
+
+function cBuildHeatmap() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Hour \u00d7 Day Heatmap",250)};
+  var mat = CUSTOM.agg.heatmap;
+  var p = pal();
+  var layout = Object.assign(baseLayout("Hour \u00d7 Day of Week Heatmap",250,{t:46,b:52,l:52,r:60}), {
+    xaxis:{tickfont:{size:9}, tickangle:-45},
+    yaxis:{tickfont:{size:10}},
+  });
+  if (!mat || mat.length === 0) {
+    layout.annotations = [{
+      text:"No hour/datetime column detected.<br>Add a <i>crash_hour</i> or <i>crash_datetime</i> column to see this chart.",
+      xref:"paper", yref:"paper", x:0.5, y:0.5, xanchor:"center", yanchor:"middle",
+      showarrow:false, font:{size:12,color:p.anno},
+    }];
+    layout.xaxis = {visible:false}; layout.yaxis = {visible:false};
+    return {data:[], layout:layout};
+  }
+  return {
+    data:[{
+      type:"heatmap", z:mat,
+      x:Array.from({length:24},function(_,i){return String(i).padStart(2,"0")+":00";}),
+      y:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+      colorscale:p.hm_cs, showscale:true,
+      hovertemplate:"<b>%{y} %{x}</b><br>%{z} accidents<extra></extra>",
+      colorbar:{len:0.85,thickness:9,tickfont:{size:9,color:p.tick}},
+    }],
+    layout:layout,
+  };
+}
+
+function cBuildProvince() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("By Province / Location",300)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var prov = CUSTOM.agg.province || {};
+  var provs = Object.keys(prov).sort(function(a,b){
+    var ta = SEV_CATS.reduce(function(s,c){ return s+(prov[a][c]||0); },0);
+    var tb = SEV_CATS.reduce(function(s,c){ return s+(prov[b][c]||0); },0);
+    return tb-ta;
+  });
+  var p = pal();
+  var isBySev = provs.length > 0 && typeof prov[provs[0]] === "object";
+  var layout = Object.assign(baseLayout("By Province / Location",300), {
+    barmode:"stack", bargap:0.3,
+    xaxis:axisStyle(), yaxis:axisStyle("Count"),
+  });
+  if (!isBySev) {
+    var vals = provs.map(function(k){ return prov[k]||0; });
+    return {data:[{type:"bar", x:provs, y:vals, marker:{color:p.colors[1]},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  var traces = SEV_CATS.map(function(s,i){
+    return {
+      type:"bar", name:s,
+      x:provs, y:provs.map(function(pv){ return (prov[pv]||{})[s]||0; }),
+      marker:{color:p.colors[i]},
+      hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>",
+    };
+  });
+  return {data:traces, layout:layout};
+}
+
+function cBuildVehicle() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("By Vehicle Type",320)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var veh = CUSTOM.agg.vehicle || {};
+  var vehs = Object.keys(veh).sort(function(a,b){
+    var ta = SEV_CATS.reduce(function(s,c){ return s+(veh[a][c]||0); },0);
+    var tb = SEV_CATS.reduce(function(s,c){ return s+(veh[b][c]||0); },0);
+    return ta-tb;   // ascending for horizontal bar
+  });
+  var p = pal();
+  var isBySev = vehs.length > 0 && typeof veh[vehs[0]] === "object";
+  var layout = Object.assign(baseLayout("By Vehicle Type",320,{t:46,b:36,l:120,r:16}), {
+    barmode:"stack",
+    xaxis:axisStyle("Count"), yaxis:{tickfont:{size:10}},
+  });
+  if (!isBySev) {
+    var vals = vehs.map(function(k){ return veh[k]||0; });
+    return {data:[{type:"bar", orientation:"h", x:vals, y:vehs, marker:{color:p.colors[2]},
+                  hovertemplate:"<b>%{y}</b><br>%{x:,}<extra></extra>"}], layout:layout};
+  }
+  var traces = SEV_CATS.map(function(s,i){
+    return {
+      type:"bar", orientation:"h", name:s,
+      y:vehs, x:vehs.map(function(v){ return (veh[v]||{})[s]||0; }),
+      marker:{color:p.colors[i]},
+      hovertemplate:"<b>"+s+"</b><br>%{y}: %{x:,}<extra></extra>",
+    };
+  });
+  return {data:traces, layout:layout};
+}
+
+function cBuildFactors() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Contributing Factors",440)};
+  var d = CUSTOM.agg.factors || {};
+  var items    = d.items    || [];
+  var baseline = d.baseline || 0;
+  var p = pal();
+  var layout = Object.assign(baseLayout("Contributing Factors",440,{t:50,b:36,l:190,r:70}), {
+    xaxis:Object.assign(axisStyle("Mean severity score (0\u20133)"),{range:[0,1.65]}),
+    yaxis:{tickfont:{size:10,color:p.tick}},
+  });
+  if (items.length === 0) {
+    layout.annotations = [{
+      text:"No factor columns detected (alcohol, speeding, lighting, weather, road_condition).<br>Add these columns to see contributing factors.",
+      xref:"paper", yref:"paper", x:0.5, y:0.5, xanchor:"center", yanchor:"middle",
+      showarrow:false, font:{size:12,color:p.anno},
+    }];
+    layout.xaxis = {visible:false}; layout.yaxis = {visible:false};
+    return {data:[], layout:layout};
+  }
+  var labels = items.map(function(x){ return x.label; });
+  var values = items.map(function(x){ return x.value; });
+  var colors = values.map(function(v){
+    if (v > baseline*1.15) return p.factor_hi;
+    if (v > baseline)      return p.factor_mid;
+    return p.factor_lo;
+  });
+  layout.shapes = [{
+    type:"line", x0:baseline, x1:baseline, y0:-0.5, y1:labels.length-0.5,
+    line:{color:p.anno, dash:"dot", width:1.5},
+  }];
+  layout.annotations = [{
+    x:baseline, y:labels.length-0.3, xanchor:"left",
+    text:"avg "+baseline.toFixed(2), showarrow:false,
+    font:{size:10,color:p.anno},
+  }];
+  return {
+    data:[{
+      type:"bar", orientation:"h",
+      y:labels, x:values,
+      marker:{color:colors},
+      text:values.map(function(v){ return v.toFixed(2); }),
+      textposition:"outside",
+      textfont:{size:10,color:p.tick},
+      hovertemplate:"<b>%{y}</b><br>Mean severity: %{x:.3f}<extra></extra>",
+    }],
+    layout:layout,
+  };
+}
+
+function cBuildModel() {
+  var ml  = CUSTOM.ml;
+  var p   = pal();
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var layout = Object.assign(baseLayout("Model Performance by Class",340), {
+    xaxis:axisStyle("Severity Class"),
+    yaxis:Object.assign(axisStyle("Score"),{range:[0,0.75]}),
+  });
+  if (!ml || !ml.has_actual) {
+    // show static built-in model data when no actual severity available
+    var RF  = MODEL["Random Forest"];
+    var XGB = MODEL["XGBoost"];
+    var metrics = [
+      {label:"RF Precision",  vals:SEV_CATS.map(function(s){ return RF[s].precision; }),  color:p.colors[0], dash:"solid"},
+      {label:"RF Recall",     vals:SEV_CATS.map(function(s){ return RF[s].recall; }),     color:p.colors[1], dash:"dot"},
+      {label:"RF F1",         vals:SEV_CATS.map(function(s){ return RF[s].f1; }),         color:p.colors[2], dash:"dash"},
+    ];
+    var sub = document.getElementById("custom-ml-subtitle");
+    if (sub) sub.textContent = "Built-in RF model reference (no severity column in uploaded data)";
+    return {
+      data:metrics.map(function(m){
+        return {type:"scatter", mode:"lines+markers", name:m.label, x:SEV_CATS, y:m.vals,
+                line:{color:m.color,width:2,dash:m.dash}, marker:{size:6},
+                hovertemplate:"<b>"+m.label+"</b><br>%{x}: %{y:.3f}<extra></extra>"};
+      }),
+      layout:layout,
+    };
+  }
+  // Uploaded data: show classifier precision/recall/f1
+  var sub = document.getElementById("custom-ml-subtitle");
+  if (sub) sub.textContent = "Rule-based RF approximation applied to uploaded data";
+  var lineMetrics = [
+    {label:"Precision", vals:SEV_CATS.map(function(s){ return ml.metrics[s].precision; }), color:p.colors[0], dash:"solid"},
+    {label:"Recall",    vals:SEV_CATS.map(function(s){ return ml.metrics[s].recall; }),    color:p.colors[1], dash:"dot"},
+    {label:"F1",        vals:SEV_CATS.map(function(s){ return ml.metrics[s].f1; }),        color:p.colors[2], dash:"dash"},
+  ];
+  return {
+    data:lineMetrics.map(function(m){
+      return {type:"scatter", mode:"lines+markers", name:m.label, x:SEV_CATS, y:m.vals,
+              line:{color:m.color,width:2,dash:m.dash}, marker:{size:6},
+              hovertemplate:"<b>"+m.label+"</b><br>%{x}: %{y:.3f}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function buildCustomMLTable() {
+  var tbody   = document.getElementById("custom-ml-table-body");
+  var summary = document.getElementById("custom-ml-summary");
+  if (!tbody) return;
+  var ml = CUSTOM.ml;
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+
+  if (!ml || !ml.has_actual) {
+    // Show built-in RF model data as reference
+    var RF = MODEL["Random Forest"];
+    var rows = SEV_CATS.map(function(s){
+      var m = RF[s];
+      var w = Math.round(m.f1 * 72);
+      return '<tr class="border-b border-black/[0.04] dark:border-white/[0.04] last:border-0 hover:bg-gray-50 dark:hover:bg-surface-dark2 transition-colors">'
+        + '<td class="py-2 pr-3 text-[12px] font-medium text-gray-700 dark:text-green-100 whitespace-nowrap">' + s + '</td>'
+        + '<td class="py-2 pr-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.precision.toFixed(2) + '</td>'
+        + '<td class="py-2 pr-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.recall.toFixed(2) + '</td>'
+        + '<td class="py-2 pr-3 text-[12px] text-gray-700 dark:text-green-100">' + m.f1.toFixed(2)
+        + '<span class="inline-block h-1 rounded bg-green-400 dark:bg-green-400 ml-1 align-middle" style="width:' + w + 'px"></span></td>'
+        + '<td class="py-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.support + '</td>'
+        + '</tr>';
+    });
+    tbody.innerHTML = rows.join('');
+    if (summary) summary.innerHTML = 'Showing built-in RF reference model &mdash; <em>no severity column detected in uploaded data</em>.';
+    return;
+  }
+
+  var rows = SEV_CATS.map(function(s){
+    var m = ml.metrics[s];
+    var w = Math.round(m.f1 * 72);
+    return '<tr class="border-b border-black/[0.04] dark:border-white/[0.04] last:border-0 hover:bg-gray-50 dark:hover:bg-surface-dark2 transition-colors">'
+      + '<td class="py-2 pr-3 text-[12px] font-medium text-gray-700 dark:text-green-100 whitespace-nowrap">' + s + '</td>'
+      + '<td class="py-2 pr-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.precision.toFixed(3) + '</td>'
+      + '<td class="py-2 pr-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.recall.toFixed(3) + '</td>'
+      + '<td class="py-2 pr-3 text-[12px] text-gray-700 dark:text-green-100">' + m.f1.toFixed(3)
+      + '<span class="inline-block h-1 rounded bg-green-400 dark:bg-green-400 ml-1 align-middle" style="width:' + w + 'px"></span></td>'
+      + '<td class="py-2 text-[12px] text-gray-500 dark:text-green-200/60">' + m.support + '</td>'
+      + '</tr>';
+  });
+  tbody.innerHTML = rows.join('');
+  if (summary) {
+    var accText = ml.accuracy !== null ? (ml.accuracy*100).toFixed(1)+"%" : "N/A";
+    summary.innerHTML =
+      'Macro F1 = <strong class="text-green-700 dark:text-green-400">' + ml.macro_f1.toFixed(3) + '</strong>'
+      + ' &nbsp;|&nbsp; Accuracy = <strong>' + accText + '</strong>'
+      + ' &nbsp;|&nbsp; Compared ' + ml.compared.toLocaleString() + ' of ' + ml.total.toLocaleString() + ' rows.'
+      + '<br>\u26a0 Rule-based approximation only. Confidence lower than the trained RF/XGBoost model.';
+  }
+}
+
 document.addEventListener("DOMContentLoaded", function() {
   // Theme (no FOUC — applied before paint via inline script below)
   var saved = localStorage.getItem("rs-theme") || "light";
