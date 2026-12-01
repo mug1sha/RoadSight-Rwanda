@@ -1346,6 +1346,9 @@ function applyFilters() {
 
   // Re-render only charts that are currently visible (in the active section)
   renderVisibleCharts();
+
+  // If the custom section is active and data is loaded, re-aggregate with new filters
+  if (CUSTOM.ready) applyCustomFilters();
 }
 
 function clearFilters() {
@@ -1363,6 +1366,7 @@ function clearFilters() {
   updateKPIs();
   updateDistrictPanel();
   renderVisibleCharts();
+  if (CUSTOM.ready) applyCustomFilters();
 }
 
 // ── Mobile filter panel ────────────────────────────────────────────────────────
@@ -1875,17 +1879,16 @@ var BUILDERS = {
   "chart-vehicle-s":   buildVehicle,
   "chart-factors-f":   buildFactors,
   "chart-vehicle-f":   buildVehicle,
-  // custom dataset charts — rendered directly by renderCustomCharts(), not via BUILDERS
-  // (keeping stubs so renderAllCharts() doesn't throw on missing functions)
-  "chart-custom-donut":    function(id){ if(CUSTOM.ready){ Plotly.react(id,cBuildDonut().data,cBuildDonut().layout,PLOTLY_CFG); } },
-  "chart-custom-yearly":   function(id){ if(CUSTOM.ready){ var f=cBuildYearly();  Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-tod":      function(id){ if(CUSTOM.ready){ var f=cBuildTOD();     Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-monthly":  function(id){ if(CUSTOM.ready){ var f=cBuildMonthly(); Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-province": function(id){ if(CUSTOM.ready){ var f=cBuildProvince();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-vehicle":  function(id){ if(CUSTOM.ready){ var f=cBuildVehicle(); Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-heatmap":  function(id){ if(CUSTOM.ready){ var f=cBuildHeatmap();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-factors":  function(id){ if(CUSTOM.ready){ var f=cBuildFactors();Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
-  "chart-custom-model":    function(id){ if(CUSTOM.ready){ var f=cBuildModel();  Plotly.react(id,f.data,f.layout,PLOTLY_CFG); } },
+  // custom dataset charts
+  "chart-custom-donut":    function(){ return CUSTOM.ready ? cBuildDonut()    : {data:[],layout:baseLayout("",280)}; },
+  "chart-custom-yearly":   function(){ return CUSTOM.ready ? cBuildYearly()   : {data:[],layout:baseLayout("",280)}; },
+  "chart-custom-tod":      function(){ return CUSTOM.ready ? cBuildTOD()      : {data:[],layout:baseLayout("",280)}; },
+  "chart-custom-monthly":  function(){ return CUSTOM.ready ? cBuildMonthly()  : {data:[],layout:baseLayout("",280)}; },
+  "chart-custom-province": function(){ return CUSTOM.ready ? cBuildProvince() : {data:[],layout:baseLayout("",300)}; },
+  "chart-custom-vehicle":  function(){ return CUSTOM.ready ? cBuildVehicle()  : {data:[],layout:baseLayout("",320)}; },
+  "chart-custom-heatmap":  function(){ return CUSTOM.ready ? cBuildHeatmap()  : {data:[],layout:baseLayout("",250)}; },
+  "chart-custom-factors":  function(){ return CUSTOM.ready ? cBuildFactors()  : {data:[],layout:baseLayout("",440)}; },
+  "chart-custom-model":    function(){ return CUSTOM.ready ? cBuildModel()    : {data:[],layout:baseLayout("",340)}; },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -2606,6 +2609,50 @@ function computeCustomML(rows, cm) {
   };
 }
 
+// ── Re-aggregate custom data applying the global filters ──────
+function applyCustomFilters() {
+  if (!CUSTOM.ready || !CUSTOM.rows.length) return;
+  var cm = CUSTOM.colMap;
+
+  // Filter rows by year, province, severity (matching global filter state F)
+  var filtered = CUSTOM.rows.filter(function(row) {
+    if (F.year !== "all" && cm.year) {
+      var yr = (row[cm.year]||"").toString().trim();
+      if (yr !== F.year) return false;
+    }
+    if (F.province !== "all" && cm.province) {
+      var pv = (row[cm.province]||"").toString().trim();
+      if (pv !== F.province) return false;
+    }
+    if (F.severity !== "" && cm.severity) {
+      var sv = (row[cm.severity]||"").toString().trim();
+      if (sv !== F.severity) return false;
+    }
+    return true;
+  });
+
+  CUSTOM.agg = aggregateCustomFull(filtered, cm);
+  CUSTOM.ml  = computeCustomML(filtered, cm);
+
+  // Re-render if custom section is currently visible
+  var sec = document.getElementById("sec-custom");
+  if (sec && !sec.classList.contains("hidden")) {
+    buildCustomKPIs();
+    buildCustomDistrictPanel();
+    buildCustomMLTable();
+    // Re-render all custom charts
+    ["chart-custom-donut","chart-custom-yearly","chart-custom-tod","chart-custom-monthly",
+     "chart-custom-heatmap","chart-custom-province","chart-custom-vehicle",
+     "chart-custom-factors","chart-custom-model"].forEach(function(id) {
+      var builder = BUILDERS[id];
+      if (builder) {
+        var fig = builder(id);
+        Plotly.react(id, fig.data, fig.layout, PLOTLY_CFG);
+      }
+    });
+  }
+}
+
 // ── Render all custom charts ──────────────────────────────────
 function renderCustomCharts() {
   if (!CUSTOM.ready) return;
@@ -2613,24 +2660,9 @@ function renderCustomCharts() {
   document.getElementById("custom-empty-state").classList.add("hidden");
   document.getElementById("custom-charts-grid").classList.remove("hidden");
 
-  buildCustomKPIs();
-  buildCustomDistrictPanel();
-
-  // All chart renderers use CUSTOM.agg directly
-  Plotly.react("chart-custom-donut",    cBuildDonut(),    getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-yearly",   cBuildYearly(),   getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-tod",      cBuildTOD(),      getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-monthly",  cBuildMonthly(),  getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-heatmap",  cBuildHeatmap(),  getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-province", cBuildProvince(), getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-vehicle",  cBuildVehicle(),  getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-factors",  cBuildFactors(),  getCustomLayout(), PLOTLY_CFG);
-  Plotly.react("chart-custom-model",    cBuildModel(),    getCustomLayout(), PLOTLY_CFG);
-  buildCustomMLTable();
+  // Apply current global filters before rendering
+  applyCustomFilters();
 }
-
-// shared no-op layout (each builder returns its own full layout)
-function getCustomLayout() { return {}; }
 
 // ── KPI cards ─────────────────────────────────────────────────
 function buildCustomKPIs() {
