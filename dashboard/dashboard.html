@@ -2741,15 +2741,12 @@ function cBuildDonut() {
   var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
   var donut = CUSTOM.agg.donut || {};
   var labels = SEV_CATS.filter(function(s){ return donut[s] > 0; });
-  if (labels.length === 0) {
-    // fall back to raw keys
-    labels = Object.keys(donut);
-  }
+  if (labels.length === 0) labels = Object.keys(donut);
   var values = labels.map(function(k){ return donut[k]||0; });
   var p = pal();
-  var layout = baseLayout("Severity Distribution", 280, {l:10,r:10,t:46,b:60});
+  var layout = baseLayout("Severity Distribution", 300, {l:10,r:10,t:46,b:70});
   layout.showlegend = true;
-  layout.legend = {orientation:"h", x:0.5, xanchor:"center", y:-0.15, bgcolor:p.legend, font:{size:10}};
+  layout.legend = {orientation:"h", x:0.5, xanchor:"center", y:-0.12, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}};
   return {
     data:[{
       type:"pie", hole:0.52,
@@ -2758,6 +2755,301 @@ function cBuildDonut() {
       textinfo:"percent", textfont:{size:10, color:"#fff"},
       hovertemplate:"<b>%{label}</b><br>%{value:,} records<br>%{percent}<extra></extra>",
     }],
+    layout:layout,
+  };
+}
+
+function cBuildYearly() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Accidents by Year",280)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var yearly = CUSTOM.agg.yearly || {};
+  var years  = Object.keys(yearly);
+  var p = pal();
+  var isBySev = years.length > 0 && typeof yearly[years[0]] === "object";
+  var layout = Object.assign(baseLayout("Accidents by Year",280,{t:46,b:70,l:52,r:16}), {
+    barmode:"group",
+    xaxis:Object.assign(axisStyle(),{automargin:true}),
+    yaxis:Object.assign(axisStyle("Count"),{automargin:true}),
+    showlegend: isBySev,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.22, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!isBySev) {
+    return {
+      data:[{type:"bar", x:years, y:years.map(function(y){ return yearly[y]||0; }),
+             marker:{color:p.colors[0]}, hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}],
+      layout:layout,
+    };
+  }
+  return {
+    data:SEV_CATS.map(function(s,i){
+      return {type:"bar", name:s, x:years,
+              y:years.map(function(yr){ return (yearly[yr]||{})[s]||0; }),
+              marker:{color:p.colors[i]},
+              hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function cBuildTOD() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Time of Day",280)};
+  var SEV_CATS  = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var TOD_ORDER = ["Morning","Afternoon","Evening","Late evening","Night"];
+  var tod = CUSTOM.agg.tod || {};
+  var keys = TOD_ORDER.filter(function(t){ return tod[t]; });
+  if (keys.length === 0) keys = Object.keys(tod);
+  var p = pal();
+  var isBySev = keys.length > 0 && typeof tod[keys[0]] === "object";
+  var layout = Object.assign(baseLayout("Time of Day",280,{t:46,b:70,l:52,r:16}), {
+    barmode:"stack",
+    xaxis:Object.assign(axisStyle(),{automargin:true}),
+    yaxis:Object.assign(axisStyle("Count"),{automargin:true}),
+    showlegend: isBySev,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.22, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!isBySev) {
+    return {data:[{type:"bar", x:keys,
+                  y:keys.map(function(k){ return tod[k]||0; }),
+                  marker:{color:keys.map(function(_,i){ return p.colors[i%p.colors.length]; })},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  return {
+    data:SEV_CATS.map(function(s,i){
+      return {type:"bar", name:s, x:keys,
+              y:keys.map(function(k){ return (tod[k]||{})[s]||0; }),
+              marker:{color:p.colors[i]},
+              hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function cBuildMonthly() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Monthly Pattern",280)};
+  var SEV_CATS   = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var monthly = CUSTOM.agg.monthly || {};
+  var keys = MONTH_ABBR.filter(function(m){ return monthly[m]; });
+  if (keys.length === 0) keys = Object.keys(monthly);
+  var p = pal();
+  var isBySev = keys.length > 0 && typeof monthly[keys[0]] === "object";
+  var layout = Object.assign(baseLayout("Monthly Pattern",280,{t:46,b:70,l:52,r:16}), {
+    xaxis:Object.assign(axisStyle(),{automargin:true}),
+    yaxis:Object.assign(axisStyle("Count"),{automargin:true}),
+    showlegend: isBySev,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.22, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!isBySev) {
+    return {data:[{type:"scatter", mode:"lines+markers", x:keys,
+                  y:keys.map(function(k){ return monthly[k]||0; }),
+                  line:{color:p.colors[0],width:2.5}, marker:{size:5,color:p.colors[0]},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  return {
+    data:SEV_CATS.map(function(s,i){
+      return {type:"scatter", mode:"lines+markers", name:s, x:keys,
+              y:keys.map(function(m){ return (monthly[m]||{})[s]||0; }),
+              line:{color:p.colors[i],width:2.5}, marker:{size:5,color:p.colors[i]},
+              hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function cBuildHeatmap() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Hour \u00d7 Day Heatmap",250)};
+  var mat = CUSTOM.agg.heatmap;
+  var p = pal();
+  var layout = Object.assign(baseLayout("Hour \u00d7 Day of Week Heatmap",250,{t:46,b:52,l:52,r:60}), {
+    xaxis:{tickfont:{size:9}, tickangle:-45, automargin:true},
+    yaxis:{tickfont:{size:10}, automargin:true},
+  });
+  if (!mat || mat.length === 0) {
+    layout.annotations = [{
+      text:"No hour/datetime column detected.<br>Add a <i>crash_hour</i> or <i>crash_datetime</i> column to see this chart.",
+      xref:"paper", yref:"paper", x:0.5, y:0.5, xanchor:"center", yanchor:"middle",
+      showarrow:false, font:{size:12,color:p.anno},
+    }];
+    layout.xaxis = {visible:false}; layout.yaxis = {visible:false};
+    return {data:[], layout:layout};
+  }
+  return {
+    data:[{
+      type:"heatmap", z:mat,
+      x:Array.from({length:24},function(_,i){return String(i).padStart(2,"0")+":00";}),
+      y:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+      colorscale:p.hm_cs, showscale:true,
+      hovertemplate:"<b>%{y} %{x}</b><br>%{z} accidents<extra></extra>",
+      colorbar:{len:0.85,thickness:9,tickfont:{size:9,color:p.tick}},
+    }],
+    layout:layout,
+  };
+}
+
+function cBuildProvince() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("By Province / Location",300)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var prov = CUSTOM.agg.province || {};
+  var provs = Object.keys(prov).sort(function(a,b){
+    var ta = SEV_CATS.reduce(function(s,c){ return s+(prov[a][c]||0); },0);
+    var tb = SEV_CATS.reduce(function(s,c){ return s+(prov[b][c]||0); },0);
+    return tb-ta;
+  });
+  var p = pal();
+  var isBySev = provs.length > 0 && typeof prov[provs[0]] === "object";
+  var layout = Object.assign(baseLayout("By Province / Location",300,{t:46,b:70,l:52,r:16}), {
+    barmode:"stack", bargap:0.3,
+    xaxis:Object.assign(axisStyle(),{automargin:true}),
+    yaxis:Object.assign(axisStyle("Count"),{automargin:true}),
+    showlegend: isBySev,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.22, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!isBySev) {
+    return {data:[{type:"bar", x:provs,
+                  y:provs.map(function(k){ return prov[k]||0; }),
+                  marker:{color:p.colors[1]},
+                  hovertemplate:"<b>%{x}</b><br>%{y:,}<extra></extra>"}], layout:layout};
+  }
+  return {
+    data:SEV_CATS.map(function(s,i){
+      return {type:"bar", name:s, x:provs,
+              y:provs.map(function(pv){ return (prov[pv]||{})[s]||0; }),
+              marker:{color:p.colors[i]},
+              hovertemplate:"<b>"+s+"</b><br>%{x}: %{y:,}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function cBuildVehicle() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("By Vehicle Type",320)};
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var veh = CUSTOM.agg.vehicle || {};
+  var vehs = Object.keys(veh).sort(function(a,b){
+    var ta = SEV_CATS.reduce(function(s,c){ return s+(veh[a][c]||0); },0);
+    var tb = SEV_CATS.reduce(function(s,c){ return s+(veh[b][c]||0); },0);
+    return ta-tb;
+  });
+  var p = pal();
+  var isBySev = vehs.length > 0 && typeof veh[vehs[0]] === "object";
+  // horizontal bar: needs left margin for labels, right for legend
+  var maxLabelLen = vehs.reduce(function(mx,v){ return Math.max(mx,v.length); }, 0);
+  var lMargin = Math.min(Math.max(maxLabelLen * 7, 80), 160);
+  var layout = Object.assign(baseLayout("By Vehicle Type",320,{t:46,b:36,l:lMargin,r:16}), {
+    barmode:"stack",
+    xaxis:Object.assign(axisStyle("Count"),{automargin:true}),
+    yaxis:{tickfont:{size:10}, automargin:true},
+    showlegend: isBySev,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.12, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!isBySev) {
+    return {data:[{type:"bar", orientation:"h", x:vehs.map(function(k){ return veh[k]||0; }), y:vehs,
+                  marker:{color:p.colors[2]},
+                  hovertemplate:"<b>%{y}</b><br>%{x:,}<extra></extra>"}], layout:layout};
+  }
+  return {
+    data:SEV_CATS.map(function(s,i){
+      return {type:"bar", orientation:"h", name:s, y:vehs,
+              x:vehs.map(function(v){ return (veh[v]||{})[s]||0; }),
+              marker:{color:p.colors[i]},
+              hovertemplate:"<b>"+s+"</b><br>%{y}: %{x:,}<extra></extra>"};
+    }),
+    layout:layout,
+  };
+}
+
+function cBuildFactors() {
+  if (!CUSTOM.agg) return {data:[], layout:baseLayout("Contributing Factors",440)};
+  var d = CUSTOM.agg.factors || {};
+  var items    = d.items    || [];
+  var baseline = d.baseline || 0;
+  var p = pal();
+  // Dynamic left margin based on longest label
+  var maxLen = items.reduce(function(mx,x){ return Math.max(mx, x.label.length); }, 0);
+  var lMargin = Math.min(Math.max(maxLen * 7, 120), 220);
+  var layout = Object.assign(baseLayout("Contributing Factors", Math.max(300, items.length*32+80), {t:50,b:36,l:lMargin,r:60}), {
+    xaxis:Object.assign(axisStyle("Mean severity score (0\u20133)"),{range:[0,1.65],automargin:true}),
+    yaxis:{tickfont:{size:10,color:p.tick}, automargin:true},
+  });
+  if (items.length === 0) {
+    layout.annotations = [{
+      text:"No factor columns detected (alcohol, speeding, lighting, weather, road_condition).<br>Add these columns to see contributing factors.",
+      xref:"paper", yref:"paper", x:0.5, y:0.5, xanchor:"center", yanchor:"middle",
+      showarrow:false, font:{size:12,color:p.anno},
+    }];
+    layout.xaxis = {visible:false}; layout.yaxis = {visible:false};
+    return {data:[], layout:layout};
+  }
+  var labels = items.map(function(x){ return x.label; });
+  var values = items.map(function(x){ return x.value; });
+  layout.shapes = [{
+    type:"line", x0:baseline, x1:baseline, y0:-0.5, y1:labels.length-0.5,
+    line:{color:p.anno, dash:"dot", width:1.5},
+  }];
+  layout.annotations = [{
+    x:baseline, y:labels.length-0.3, xanchor:"left",
+    text:"avg "+baseline.toFixed(2), showarrow:false,
+    font:{size:10,color:p.anno},
+  }];
+  return {
+    data:[{
+      type:"bar", orientation:"h",
+      y:labels, x:values,
+      marker:{color:values.map(function(v){
+        if (v > baseline*1.15) return p.factor_hi;
+        if (v > baseline)      return p.factor_mid;
+        return p.factor_lo;
+      })},
+      text:values.map(function(v){ return v.toFixed(2); }),
+      textposition:"outside",
+      textfont:{size:10,color:p.tick},
+      hovertemplate:"<b>%{y}</b><br>Mean severity: %{x:.3f}<extra></extra>",
+    }],
+    layout:layout,
+  };
+}
+
+function cBuildModel() {
+  var ml  = CUSTOM.ml;
+  var p   = pal();
+  var SEV_CATS = ["Damage only","Minor injury","Serious/grievous","Fatal"];
+  var layout = Object.assign(baseLayout("Model Performance by Class",340,{t:46,b:80,l:52,r:16}), {
+    xaxis:Object.assign(axisStyle("Severity Class"),{automargin:true}),
+    yaxis:Object.assign(axisStyle("Score"),{range:[0,0.75], automargin:true}),
+    showlegend:true,
+    legend:{orientation:"h", x:0.5, xanchor:"center", y:-0.26, bgcolor:"rgba(0,0,0,0)", font:{size:10,color:p.tick}},
+  });
+  if (!ml || !ml.has_actual) {
+    var RF  = MODEL["Random Forest"];
+    var XGB = MODEL["XGBoost"];
+    var metrics = [
+      {label:"RF Precision",  vals:SEV_CATS.map(function(s){ return RF[s].precision; }),  color:p.colors[0], dash:"solid"},
+      {label:"RF Recall",     vals:SEV_CATS.map(function(s){ return RF[s].recall; }),     color:p.colors[1], dash:"dot"},
+      {label:"RF F1",         vals:SEV_CATS.map(function(s){ return RF[s].f1; }),         color:p.colors[2], dash:"dash"},
+    ];
+    var sub = document.getElementById("custom-ml-subtitle");
+    if (sub) sub.textContent = "Built-in RF model reference (no severity column in uploaded data)";
+    return {
+      data:metrics.map(function(m){
+        return {type:"scatter", mode:"lines+markers", name:m.label, x:SEV_CATS, y:m.vals,
+                line:{color:m.color,width:2,dash:m.dash}, marker:{size:6},
+                hovertemplate:"<b>"+m.label+"</b><br>%{x}: %{y:.3f}<extra></extra>"};
+      }),
+      layout:layout,
+    };
+  }
+  var sub = document.getElementById("custom-ml-subtitle");
+  if (sub) sub.textContent = "Rule-based RF approximation applied to uploaded data";
+  return {
+    data:[
+      {label:"Precision", vals:SEV_CATS.map(function(s){ return ml.metrics[s].precision; }), color:p.colors[0], dash:"solid"},
+      {label:"Recall",    vals:SEV_CATS.map(function(s){ return ml.metrics[s].recall; }),    color:p.colors[1], dash:"dot"},
+      {label:"F1",        vals:SEV_CATS.map(function(s){ return ml.metrics[s].f1; }),        color:p.colors[2], dash:"dash"},
+    ].map(function(m){
+      return {type:"scatter", mode:"lines+markers", name:m.label, x:SEV_CATS, y:m.vals,
+              line:{color:m.color,width:2,dash:m.dash}, marker:{size:6},
+              hovertemplate:"<b>"+m.label+"</b><br>%{x}: %{y:.3f}<extra></extra>"};
+    }),
     layout:layout,
   };
 }
